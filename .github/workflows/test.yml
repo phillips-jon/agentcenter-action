@@ -1,0 +1,38 @@
+# Runs this action the way other repositories use it, on every runner it supports.
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: A healthy config passes
+        uses: ./
+        with:
+          path: test/clean
+          fail-on: warning
+
+      - name: A misspelled hook event is found
+        id: broken
+        continue-on-error: true
+        uses: ./
+        with:
+          path: test/broken
+          fail-on: warning
+
+      - name: That check failed, as it should
+        shell: bash
+        run: test "${{ steps.broken.outcome }}" = failure

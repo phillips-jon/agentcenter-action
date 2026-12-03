@@ -1,0 +1,5 @@
+{
+  "hooks": {
+    "BeforeToolUse": [ { "hooks": [ { "type": "command", "command": "echo checked" } ] } ]
+  }
+}
