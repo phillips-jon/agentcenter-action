@@ -1,0 +1,57 @@
+name: AgentCenter config check
+description: Checks a repository's agent configs (Claude Code, Codex, Cursor, Gemini CLI, and more) for broken or outdated settings.
+author: AgentCenter
+branding:
+  icon: check-circle
+  color: orange
+
+inputs:
+  path:
+    description: The repository folder to check.
+    default: "."
+  fail-on:
+    description: Fail the job when anything this severe or worse is found. error, warning, or info.
+    default: error
+  rule-pack:
+    description: A rule pack JSON file to use instead of the one built into this version.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Check agent configs
+      shell: bash
+      env:
+        CHECK_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        RULE_PACK: ${{ inputs.rule-pack }}
+        # Filled in by each release: the agentcenter CLI version and the SHA-256 of each download.
+        CLI_VERSION: "0.0.0"
+        SHA256_LINUX_X86_64: ""
+        SHA256_LINUX_ARM64: ""
+        SHA256_MACOS: ""
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64)   name=agentcenter-linux-x86_64; want="$SHA256_LINUX_X86_64" ;;
+          Linux-ARM64) name=agentcenter-linux-arm64;  want="$SHA256_LINUX_ARM64" ;;
+          macOS-*)     name=agentcenter-macos;        want="$SHA256_MACOS" ;;
+          *) echo "::error title=Runner not supported::This action runs on Linux (x86_64 or ARM) and macOS runners."; exit 1 ;;
+        esac
+        dir="$RUNNER_TEMP/agentcenter-$CLI_VERSION"
+        if [ ! -x "$dir/agentcenter" ]; then
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/cli.tar.gz" \
+            "https://github.com/phillips-jon/agentcenter-action/releases/download/cli-$CLI_VERSION/$name.tar.gz"
+          if command -v sha256sum >/dev/null; then got="$(sha256sum "$dir/cli.tar.gz" | cut -d' ' -f1)"
+          else got="$(shasum -a 256 "$dir/cli.tar.gz" | cut -d' ' -f1)"; fi
+          if [ "$got" != "$want" ]; then
+            echo "::error title=Download didn't match::The agentcenter download's checksum is $got, expected $want."
+            exit 1
+          fi
+          tar -xzf "$dir/cli.tar.gz" -C "$dir"
+          rm "$dir/cli.tar.gz"
+        fi
+        args=(doctor --repo "$CHECK_PATH" --format github --fail-on "$FAIL_ON")
+        if [ -n "$RULE_PACK" ]; then args+=(--pack "$RULE_PACK"); fi
+        "$dir/agentcenter" "${args[@]}"
