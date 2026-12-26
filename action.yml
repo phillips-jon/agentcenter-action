@@ -26,10 +26,10 @@ runs:
         FAIL_ON: ${{ inputs.fail-on }}
         RULE_PACK: ${{ inputs.rule-pack }}
         # Filled in by each release: the agentcenter CLI version and the SHA-256 of each download.
-        CLI_VERSION: "0.2.12"
-        SHA256_LINUX_X86_64: "f2e3c9a0bd7170541e829db3e5f018639428324cd4055ed5f3b6d3a34acc054a"
-        SHA256_LINUX_ARM64: "52ed582ee1704b5905f92af9b0287975fe18f6602e9911905541e5fbd3f521d6"
-        SHA256_MACOS: "82c4f8a2058fe8301121570dba5f298f2cbac5852d89439dd1c329d191bfbd76"
+        CLI_VERSION: "0.2.13"
+        SHA256_LINUX_X86_64: "89c6bf797da26d4d4d0dc83073e7697bba92f116e9c2d6e476ea1e2f33507d03"
+        SHA256_LINUX_ARM64: "dae62f2e3c8f5a61733285ba8dc26e66396714bd25b731fe1fb20bff8c98f93f"
+        SHA256_MACOS: "998d3aa97343e9bfb452618d9f28ca09162d98affc82336faaeb38f4c1389ad1"
       run: |
         set -euo pipefail
         case "$RUNNER_OS-$RUNNER_ARCH" in
